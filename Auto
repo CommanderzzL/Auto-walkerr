@@ -1,0 +1,84 @@
+local Players = game:GetService("Players")
+local humanoid = script.Parent:WaitForChild("Humanoid")
+local rootPart = script.Parent:WaitForChild("HumanoidRootPart")
+
+-- Storage for your custom points
+local waypoints = {}
+local isWalking = false
+
+-- --- UI CREATION (Mobile Friendly) ---
+local screenGui = Instance.new("ScreenGui", Players.LocalPlayer.PlayerGui)
+screenGui.Name = "PathRecorderUI"
+
+local frame = Instance.new("Frame", screenGui)
+frame.Size = UDim2.new(0, 150, 0, 180)
+frame.Position = UDim2.new(0, 20, 0.5, -90)
+frame.BackgroundTransparency = 0.5
+frame.BackgroundColor3 = Color3.new(0, 0, 0)
+
+local function createButton(name, text, pos, color)
+	local btn = Instance.new("TextButton", frame)
+	btn.Name = name
+	btn.Text = text
+	btn.Size = UDim2.new(0, 130, 0, 40)
+	btn.Position = pos
+	btn.BackgroundColor3 = color
+	btn.TextColor3 = Color3.new(1, 1, 1)
+	btn.Font = Enum.Font.SourceSansBold
+	btn.TextSize = 18
+	return btn
+end
+
+local setBtn = createButton("SetBtn", "Set Point", UDim2.new(0, 10, 0, 10), Color3.fromRGB(0, 170, 255))
+local walkBtn = createButton("WalkBtn", "Start Walking", UDim2.new(0, 10, 0, 60), Color3.fromRGB(0, 200, 100))
+local clearBtn = createButton("ClearBtn", "Clear Points", UDim2.new(0, 10, 0, 110), Color3.fromRGB(200, 50, 50))
+
+-- --- LOGIC ---
+
+-- 1. Function to follow a list of points
+local function followPath(pathList)
+	for _, pos in ipairs(pathList) do
+		humanoid:MoveTo(pos)
+		humanoid.MoveToFinished:Wait() 
+	end
+end
+
+-- 2. Button: Set Point
+setBtn.MouseButton1Click:Connect(function()
+	if isWalking then return end
+	table.insert(waypoints, rootPart.Position)
+	setBtn.Text = "Points: "..#waypoints
+	task.wait(0.2)
+	setBtn.Text = "Set Point"
+end)
+
+-- 3. Button: Start Walking
+walkBtn.MouseButton1Click:Connect(function()
+	if isWalking or #waypoints < 1 then return end
+	isWalking = true
+	walkBtn.Text = "Walking..."
+	
+	-- Go Forward
+	followPath(waypoints)
+	
+	task.wait(1) -- Pause at destination
+	
+	-- Create Reverse Table
+	local reversePath = {}
+	for i = #waypoints, 1, -1 do
+		table.insert(reversePath, waypoints[i])
+	end
+	
+	-- Go Backward
+	followPath(reversePath)
+	
+	walkBtn.Text = "Start Walking"
+	isWalking = false
+end)
+
+-- 4. Button: Clear
+clearBtn.MouseButton1Click:Connect(function()
+	waypoints = {}
+	setBtn.Text = "Set Point"
+	print("Path Cleared")
+end)
